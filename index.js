@@ -42,8 +42,31 @@ app.get('/users', async (req, res) => {
 
 // job related api
 
-app.get('/jobs', async(req, res) => {
-    const cursor = jobs.find();
+app.get('/jobs', async (req, res) => {
+
+    const query = {}
+    console.log('query', req.query);
+    if (req.query) {
+        if (req.query.type) {
+            query.type = req.query.type;
+        }
+        if (req.query.isRemote) {
+            query.isRemote = req.query.isRemote === 'true';
+        }
+        if(req.query.category){
+            query.category = req.query.category;
+        }
+        if (req.query.search) {
+            query.$or = [
+                { title: { $regex: req.query.search, $options: 'i' } },
+                { company: { $regex: req.query.search, $options: 'i' } },
+                { responsibilities: { $regex: req.query.search, $options: 'i' } },
+                { requirements: { $regex: req.query.search, $options: 'i' } }
+            ];
+        }
+    }
+
+    const cursor = jobs.find(query);
     const result = await cursor.toArray();
     res.send(result);
 })
@@ -56,7 +79,7 @@ app.post('/jobs', async (req, res) => {
 
 app.delete('/jobs/:id', async (req, res) => {
     const id = req.params.id;
-    const query = {_id: new ObjectId(id)};
+    const query = { _id: new ObjectId(id) };
     const result = await jobs.deleteOne(query);
     res.send(result);
 })
