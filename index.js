@@ -92,6 +92,13 @@ app.delete('/jobs/:id', async (req, res) => {
     res.send(result);
 })
 
+// applications related apis
+app.post('/applications', async(req,res) => {
+    const application = req.body;
+    const result = await applications.insertOne(application);
+    res.send(result);
+})
+
 app.listen(port, () => {
     console.log(`Hire Loop is Looping on ${port}`);
 });
