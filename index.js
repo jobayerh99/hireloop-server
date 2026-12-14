@@ -29,6 +29,7 @@ const connectedClient = await connectToMongoDB();
 const database = connectedClient.db("hireloopdb");
 const users = database.collection("user")
 const jobs = database.collection("jobs")
+const applications = database.collection("applications")
 
 app.get('/', (req, res) => {
     res.send('Hire Loop is Looping!');
@@ -53,7 +54,7 @@ app.get('/jobs', async (req, res) => {
         if (req.query.isRemote) {
             query.isRemote = req.query.isRemote === 'true';
         }
-        if(req.query.category){
+        if (req.query.category) {
             query.category = req.query.category;
         }
         if (req.query.search) {
@@ -69,6 +70,13 @@ app.get('/jobs', async (req, res) => {
     const cursor = jobs.find(query);
     const result = await cursor.toArray();
     res.send(result);
+})
+
+app.get(`/jobs/:id`, async (req, res) => {
+    const id = req.params.id;
+    const query = { _id: new ObjectId(id) };
+    const result = await jobs.findOne(query);
+    res.send(result)
 })
 
 app.post('/jobs', async (req, res) => {
