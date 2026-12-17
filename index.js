@@ -54,10 +54,21 @@ app.get('/users/:id/premium', async (req, res) => {
     res.send(result);
 })
 
+app.patch('/users/:id/role', async (req, res) => {
+    const id = req.params.id;
+    const query = {_id: new ObjectId(id)};
+    const updatedDoc = {
+        $set: {
+            role: req.body.role,
+        }
+    }
+    const result = await users.updateOne(query, updatedDoc);
+    res.send(result);
+})
+
 // job related api
 
 app.get('/jobs', async (req, res) => {
-
     const query = {}
     console.log('query', req.query);
     if (req.query) {
@@ -70,6 +81,9 @@ app.get('/jobs', async (req, res) => {
         if (req.query.category) {
             query.category = req.query.category;
         }
+        if (req.query.recruiterId) {
+            query.recruiterId = req.query.recruiterId;
+        }
         if (req.query.search) {
             query.$or = [
                 { title: { $regex: req.query.search, $options: 'i' } },
@@ -79,7 +93,6 @@ app.get('/jobs', async (req, res) => {
             ];
         }
     }
-
     const cursor = jobs.find(query);
     const result = await cursor.toArray();
     res.send(result);
@@ -112,6 +125,9 @@ app.get('/applications', async (req, res) => {
     if (req.query.applicantId) {
         query.userId = req.query.applicantId;
     }
+    if (req.query.jobId) {
+        query.jobId = req.query.jobId;
+    }
     const cursor = applications.find(query);
     const result = await cursor.toArray();
     res.send(result)
@@ -132,6 +148,18 @@ app.post('/applications', async (req, res) => {
     res.send(result);
 })
 
+app.patch('/applications/:id', async (req, res) => {
+    const id = req.params.id;
+    const query = { _id: new ObjectId(id) };
+    const updatedDoc = {
+        $set: {
+            status: req.body.status,
+        }
+    }
+    const result = await applications.updateOne(query, updatedDoc);
+    res.send(result);
+})
+
 // payment related apis
 
 app.post('/payments/checkout-verify', async (req, res) => {
@@ -148,20 +176,16 @@ app.post('/payments/checkout-verify', async (req, res) => {
         metadata,
         payment_intent,
     } = await stripe.checkout.sessions.retrieve(sessionId);
-
     // insert sessionId into the payment collection
     // is it new session
     // check is the session id for the currently logedin user
     // upadate user info as premium user
-
     if (status === 'complete' && payment_status === 'paid') {
-
         const sessionQuery = { sessionId };
         const existingPayment = await payments.findOne(sessionQuery);
         if (existingPayment) {
             return res.send({ success: false, message: 'Payment already verified' })
         }
-
         const payment = {
             status,
             payment_status,
@@ -170,12 +194,9 @@ app.post('/payments/checkout-verify', async (req, res) => {
             payment_date: new Date(),
             payment_intent,
         }
-
         const result = await payments.insertOne(payment)
-
         // update the user table
         const query = { _id: new ObjectId(metadata.userId) };
-
         const updatedDoc = {
             $set: {
                 premium: true,
